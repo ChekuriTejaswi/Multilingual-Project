@@ -1,0 +1,4 @@
+/* Reseting default app styles to let index.css take over */
+.app-wrapper {
+  width: 100%;
+}
