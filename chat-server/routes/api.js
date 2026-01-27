@@ -30,6 +30,27 @@ router.post('/groups', async (req, res) => {
     }
 });
 
+// Delete a group
+router.delete('/groups/:groupId', async (req, res) => {
+    try {
+        const { groupId } = req.params;
+        console.log(`Attempting to delete group with ID: ${groupId}`);
+
+        const deletedGroup = await Group.findByIdAndDelete(groupId);
+        if (!deletedGroup) {
+            console.log(`Group not found with ID: ${groupId}`);
+            return res.status(404).json({ error: 'Group not found' });
+        }
+
+        await Message.deleteMany({ groupId: groupId });
+        console.log(`Successfully deleted group: ${groupId}`);
+        res.json({ message: 'Group deleted successfully' });
+    } catch (err) {
+        console.error("Error deleting group:", err);
+        res.status(500).json({ error: 'Failed to delete group' });
+    }
+});
+
 // Get groups for a user
 router.get('/groups/:userId', async (req, res) => {
     try {

@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { useChat } from '../context/ChatContext';
 import NewGroupModal from './NewGroupModal';
+import AddMemberModal from './AddMemberModal';
 import { getUsers } from '../api';
 
 const Sidebar = () => {
-    const { groups, setActiveChat, activeChat } = useChat();
+    const { groups, setActiveChat, activeChat, deleteGroup } = useChat();
     const [showModal, setShowModal] = useState(false);
+    const [showAddMemberModal, setShowAddMemberModal] = useState(false);
     const [allUsers, setAllUsers] = useState([]);
     const [loadingUsers, setLoadingUsers] = useState(true);
 
@@ -35,9 +37,21 @@ const Sidebar = () => {
             </div>
 
             <div className="px-3 mb-3">
-                <button className="btn btn-outline-secondary w-100 text-start btn-sm" style={{ borderColor: '#2b2f36', color: '#aab0b8' }}>
-                    <i className="bi bi-person-plus me-2"></i> Add Member to Group
-                </button>
+                <div className="px-3 mb-3">
+                    <button
+                        className="btn btn-outline-secondary w-100 text-start btn-sm"
+                        style={{ borderColor: '#2b2f36', color: '#aab0b8' }}
+                        onClick={() => {
+                            if (activeChat && activeChat.type === 'group') {
+                                setShowAddMemberModal(true);
+                            } else {
+                                alert("Please select a group to add members to.");
+                            }
+                        }}
+                    >
+                        <i className="bi bi-person-plus me-2"></i> Add Member to Group
+                    </button>
+                </div>
             </div>
 
             {/* Groups List */}
@@ -52,26 +66,36 @@ const Sidebar = () => {
                                 onClick={() => setActiveChat({ type: 'group', id: group._id, name: group.name, members: group.members })}
                             >
                                 <div className="d-flex w-100 justify-content-between align-items-center">
-                                    <h6 className="mb-1 fw-bold">{group.name}</h6>
-                                    {isActive && <span className="badge bg-danger rounded-pill">2</span>}
+                                    <h5 className="mb-1 fw-bold">{group.name}</h5>
+                                    <div className="d-flex align-items-center gap-2">
+                                        <button
+                                            className={`btn btn-link p-0 ${isActive ? 'text-danger' : 'text-white'}`}
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                if (window.confirm('Are you sure you want to delete this group?')) {
+                                                    deleteGroup(group._id);
+                                                }
+                                            }}
+                                            style={{ fontSize: '0.9rem' }}
+                                        >
+                                            <i className="bi bi-trash"></i>
+                                        </button>
+                                    </div>
                                 </div>
-                                <p className="mb-1 small text-truncate w-100" style={{ opacity: 0.8 }}>
-                                    Let's schedule the meeting
-                                </p>
                                 <div className="small mt-1 d-flex align-items-center" style={{ opacity: 0.6, fontSize: '0.75rem' }}>
-                                    <i className="bi bi-people me-1"></i> {group.members?.length || 0} members &bull; 2m ago
+                                    <i className="bi bi-people me-1"></i> {group.members?.length || 0} members
                                 </div>
                             </button>
                         );
                     })}
                 </div>
 
-                <h6 className="text-muted text-uppercase small mb-3 px-2">Direct Messages</h6>
+                <h6 className="text-white text-uppercase small mb-3 px-2">Direct Messages</h6>
                 <div className="list-group">
                     {loadingUsers ? (
-                        <div className="text-center text-muted small py-3">Loading users...</div>
+                        <div className="text-center text-white small py-3">Loading users...</div>
                     ) : allUsers.length === 0 ? (
-                        <div className="text-center text-muted small py-3" style={{ opacity: 0.7 }}>No other users found.</div>
+                        <div className="text-center text-white small py-3" style={{ opacity: 0.7 }}>No other users found.</div>
                     ) : (
                         allUsers.map(user => {
                             const isActive = activeChat?.type === 'user' && activeChat?.id === user.id;
@@ -86,7 +110,7 @@ const Sidebar = () => {
                                     </div>
                                     <div className="d-flex flex-column align-items-start">
                                         <h6 className="mb-0 fw-bold">{user.name || user.username}</h6>
-                                        <span className="small text-muted" style={{ fontSize: '0.75rem' }}>{user.email}</span>
+                                        <span className="small text-muted" style={{ color: 'white', fontSize: '0.75rem' }}>{user.email}</span>
                                     </div>
                                 </button>
                             );
@@ -96,6 +120,7 @@ const Sidebar = () => {
             </div>
 
             {showModal && <NewGroupModal onClose={() => setShowModal(false)} />}
+            {showAddMemberModal && <AddMemberModal onClose={() => setShowAddMemberModal(false)} />}
         </div>
     );
 };

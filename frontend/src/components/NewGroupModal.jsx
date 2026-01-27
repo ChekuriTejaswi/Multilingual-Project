@@ -45,20 +45,27 @@ const NewGroupModal = ({ onClose }) => {
                             <div className="mb-3">
                                 <label className="form-label">Add Members</label>
                                 <div className="list-group" style={{ maxHeight: '200px', overflowY: 'auto' }}>
-                                    {users.filter(u => u.id !== currentUser.id).map(user => (
-                                        <label key={user.id} className="list-group-item d-flex gap-2">
-                                            <input
-                                                className="form-check-input flex-shrink-0"
-                                                type="checkbox"
-                                                checked={selectedUsers.includes(user.id)}
-                                                onChange={() => toggleUser(user.id)}
-                                            />
-                                            <span>
-                                                {user.name || user.username}
-                                                <small className="d-block text-muted">{user.email}</small>
-                                            </span>
-                                        </label>
-                                    ))}
+                                    {users.filter(u => u.id !== currentUser.id).length === 0 ? (
+                                        <div className="text-muted text-center p-3">
+                                            No other users found.
+                                        </div>
+                                    ) : (
+                                        users.filter(u => u.id !== currentUser.id).map(user => (
+                                            <label key={user.id} className="list-group-item d-flex gap-2 cursor-pointer">
+                                                <input
+                                                    className="form-check-input flex-shrink-0"
+                                                    type="checkbox"
+                                                    checked={selectedUsers.includes(user.id)}
+                                                    onChange={() => toggleUser(user.id)}
+                                                    style={{ cursor: 'pointer' }}
+                                                />
+                                                <span>
+                                                    {user.name || user.username}
+                                                    <small className="d-block text-muted">{user.email}</small>
+                                                </span>
+                                            </label>
+                                        ))
+                                    )}
                                 </div>
                             </div>
                         </div>

@@ -1,9 +1,10 @@
 import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import io from 'socket.io-client';
+import { getUsers } from '../api';
 
 const ChatContext = createContext();
 
-const SOCKET_URL = 'http://localhost:3000'; // Node.js backend
+const SOCKET_URL = 'http://localhost:5000'; // Node.js backend
 
 export const ChatProvider = ({ children, user }) => {
     const [socket, setSocket] = useState(null);
@@ -22,6 +23,10 @@ export const ChatProvider = ({ children, user }) => {
 
             newSocket.on('receive_message', (message) => {
                 setMessages((prev) => [...prev, message]);
+            });
+
+            newSocket.on('message_unsent', (messageId) => {
+                setMessages((prev) => prev.filter(msg => msg._id !== messageId));
             });
 
             return () => newSocket.close();
@@ -50,7 +55,7 @@ export const ChatProvider = ({ children, user }) => {
 
     const fetchGroups = async () => {
         try {
-            const res = await fetch(`${SOCKET_URL}/api/groups/${user.id}`);
+            const res = await fetch(`${SOCKET_URL}/api/groups/${user.id}`, { cache: 'no-store' });
             const data = await res.json();
             setGroups(data);
         } catch (err) {
@@ -60,9 +65,7 @@ export const ChatProvider = ({ children, user }) => {
 
     const fetchUsers = async () => {
         try {
-            const res = await fetch(`${SOCKET_URL}/api/users`);
-            const data = await res.json();
-            // Filter out current user? Or keep them. Let's keep them but maybe UI renders differently.
+            const data = await getUsers();
             setUsers(data);
         } catch (err) {
             console.error("Failed to fetch users", err);
@@ -106,11 +109,39 @@ export const ChatProvider = ({ children, user }) => {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ name, members: [...memberIds, user.id] })
             });
+
+            if (!res.ok) {
+                const errorData = await res.json();
+                throw new Error(errorData.error || 'Failed to create group');
+            }
+
             const newGroup = await res.json();
             setGroups(prev => [...prev, newGroup]);
             return newGroup;
         } catch (err) {
             console.error("Failed to create group", err);
+            alert(`Failed to create group: ${err.message}`);
+        }
+    };
+
+    const deleteGroup = async (groupId) => {
+        try {
+            const res = await fetch(`${SOCKET_URL}/api/groups/${groupId}`, {
+                method: 'DELETE',
+            });
+
+            if (!res.ok) {
+                const errorData = await res.json();
+                throw new Error(errorData.error || 'Failed to delete group on server');
+            }
+
+            setGroups(prev => prev.filter(g => g._id !== groupId));
+            if (activeChat?.id === groupId) {
+                setActiveChat(null);
+            }
+        } catch (err) {
+            console.error("Failed to delete group:", err);
+            alert(`Error deleting group: ${err.message}`);
         }
     };
 
@@ -128,6 +159,17 @@ export const ChatProvider = ({ children, user }) => {
         }
     };
 
+    const unsendMessage = (messageId) => {
+        if (socket) {
+            socket.emit('unsend_message', messageId);
+        }
+    };
+
+    const translateMessage = (messageId, targetLang) => {
+        // Placeholder for now
+        console.log(`Translating message ${messageId} to ${targetLang}`);
+    };
+
     return (
         <ChatContext.Provider value={{
             socket,
@@ -139,6 +181,9 @@ export const ChatProvider = ({ children, user }) => {
             sendMessage,
             createGroup,
             addMemberToGroup,
+            deleteGroup,
+            unsendMessage,
+            translateMessage,
             currentUser: user
         }}>
             {children}

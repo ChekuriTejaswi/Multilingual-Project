@@ -49,6 +49,19 @@ module.exports = (io) => {
             }
         });
 
+        socket.on('unsend_message', async (messageId) => {
+            try {
+                await Message.findByIdAndDelete(messageId);
+                // Broadcast to everyone that the message is gone.
+                // ideally we should only broadcast to the relevant room, but for now specific message ID deletion is safe enough globally or we can look up the message first (but it's deleted).
+                // Actually, we should probably find it first to know the room, but simply emitting to all or doing a broad delete for connected clients is easier for this step if we don't want to query first.
+                // However, optimization: if we just emit to everyone "delete this id", clients who don't have it will just ignore it.
+                io.emit('message_unsent', messageId);
+            } catch (err) {
+                console.error('Error unsending message:', err);
+            }
+        });
+
         socket.on('disconnect', () => {
             console.log('User disconnected:', socket.id);
         });

@@ -3,7 +3,7 @@ import Sidebar from './Sidebar';
 import ChatArea from './ChatArea';
 import 'bootstrap/dist/css/bootstrap.min.css';
 
-const ChatLayout = () => {
+const ChatLayout = ({ onLogout }) => {
     return (
         <div className="container-fluid vh-100 d-flex flex-column overflow-hidden p-0">
             <div className="row g-0 flex-grow-1 overflow-hidden">
@@ -13,8 +13,8 @@ const ChatLayout = () => {
                 </div>
 
                 {/* Center Panel: Chat Area */}
-                <div className="col-md-9 col-lg-10 chat-main d-flex flex-column position-relative">
-                    <ChatArea />
+                <div className="col-md-9 col-lg-10 chat-main d-flex flex-column position-relative h-100 overflow-hidden">
+                    <ChatArea onLogout={onLogout} />
                 </div>
             </div>
         </div>

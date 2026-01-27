@@ -16,7 +16,10 @@ function App() {
         <AuthContainer onLoginSuccess={setUser} />
       ) : (
         <ChatProvider user={user}>
-          <ChatLayout />
+          <ChatLayout onLogout={() => {
+            localStorage.removeItem('user');
+            setUser(null);
+          }} />
         </ChatProvider>
       )}
     </div>
